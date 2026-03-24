@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>法语闪卡 - CV</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 25px;
+            color: #2b6cb0;
+            font-size: 24px;
+        }
+
+        .controls {
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: #4299e1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #3182ce;
+        }
+
+        .btn-secondary {
+            background-color: #718096;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #4a5568;
+        }
+
+        .flashcards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px 20px;
+            margin-bottom: 30px;
+        }
+
+        .flashcard-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .flashcard-container {
+            perspective: 1000px;
+            height: 250px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s ease;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard.known {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            font-size: 18px;
+            word-wrap: break-word; /* 适配长文本换行 */
+        }
+
+        .front {
+            background-color: white;
+            color: #2b6cb0;
+            font-weight: bold;
+        }
+
+        .back {
+            background-color: #2b6cb0;
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-label {
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+        }
+
+        .progress {
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #4a5568;
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 0 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 14px;
+            flex: 1;
+            max-width: 120px;
+        }
+
+        .btn-success {
+            background-color: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #38a169;
+        }
+
+        .btn-danger {
+            background-color: #e53e3e;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c53030;
+        }
+
+        .empty-state {
+            font-size: 20px;
+            color: #718096;
+            padding: 50px;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>法语闪卡：CV</h1>
+        
+        <div class="controls">
+            <button class="btn btn-primary" id="shuffleBtn">打乱顺序</button>
+            <button class="btn btn-secondary" id="resetBtn">重置所有卡片</button>
+            <button class="btn btn-primary" id="flipAllBtn">全部翻面</button>
+        </div>
+
+        <div class="progress" id="progress">进度：20 / 20（已记住：0）</div>
+
+        <div class="flashcards-grid" id="flashcardsGrid">
+        </div>
+    </div>
+
+    <script>
+        // CV/保姆育儿相关词汇库
+        const vocabulary = [
+            { french: "le curriculum vitae (n.)", chinese: "简历" },
+            { french: "baby-sitter (n.)", chinese: "保姆" },
+            { french: "garder (v.t.)", chinese: "照看" },
+            { french: "s'occuper de...", chinese: "照看，照料" },
+            { french: "faire du baby-sitting", chinese: "照顾小孩" },
+            { french: "la couche", chinese: "尿布" },
+            { french: "le biberon", chinese: "奶瓶" },
+            { french: "disponible (adj.)", chinese: "有空的" },
+            { french: "prévenir (v.t.)", chinese: "通知" },
+            { french: "à l'avance (loc.adv.)", chinese: "事先地" },
+            { french: "L'expérience (n.f)", chinese: "经验" },
+            { french: "un bébé", chinese: "婴儿" },
+            { french: "s'occuper d'un enfant en bas âge", chinese: "照顾低龄儿童" },
+            { french: "changer les couches du bébé", chinese: "给婴儿换尿布" },
+            { french: "donner le biberon à un bébé", chinese: "用奶瓶给婴儿喂奶" },
+            { french: "donner à manger à un enfant", chinese: "给孩子喂食" },
+            { french: "donner un bain à un enfant", chinese: "给孩子洗澡" },
+            { french: "mettre un enfant au lit", chinese: "抱孩子上床睡觉" },
+            { french: "raconter une histoire à un enfant", chinese: "给小孩讲故事" },
+            { french: "chanter une chanson", chinese: "唱一首歌" }
+        ];
+
+        let allCards = [...vocabulary];
+        let knownCardsCount = 0;
+        const flashcardsGrid = document.getElementById('flashcardsGrid');
+        const progressText = document.getElementById('progress');
+
+        function initCards() {
+            knownCardsCount = 0;
+            flashcardsGrid.innerHTML = '';
+            
+            allCards.forEach((card, index) => {
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'flashcard-wrapper';
+                cardWrapper.dataset.index = index;
+
+                cardWrapper.innerHTML = `
+                    <div class="flashcard-container">
+                        <div class="flashcard" id="flashcard-${index}">
+                            <div class="card-face front">
+                                <span class="card-label">法语</span>
+                                <div class="french-word">${card.french}</div>
+                            </div>
+                            <div class="card-face back">
+                                <span class="card-label">中文</span>
+                                <div class="chinese-meaning">${card.chinese}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn-sm btn-success known-btn">记住了</button>
+                        <button class="btn btn-sm btn-danger flip-btn">翻面</button>
+                    </div>
+                `;
+
+                flashcardsGrid.appendChild(cardWrapper);
+
+                const flashcard = document.getElementById(`flashcard-${index}`);
+                const knownBtn = cardWrapper.querySelector('.known-btn');
+                const flipBtn = cardWrapper.querySelector('.flip-btn');
+
+                flashcard.addEventListener('click', () => {
+                    flashcard.classList.toggle('flipped');
+                });
+
+                flipBtn.addEventListener('click', () => {
+                    flashcard.classList.toggle('flipped');
+                });
+
+                knownBtn.addEventListener('click', () => {
+                    flashcard.classList.add('known');
+                    knownCardsCount++;
+                    updateProgress();
+                });
+            });
+
+            updateProgress();
+        }
+
+        function flipAllCards() {
+            const allFlashcards = document.querySelectorAll('.flashcard');
+            allFlashcards.forEach(card => {
+                card.classList.toggle('flipped');
+            });
+        }
+
+        function updateProgress() {
+            const total = allCards.length;
+            progressText.textContent = `进度：${total - knownCardsCount} / ${total}（已记住：${knownCardsCount}）`;
+            
+            if (knownCardsCount === total) {
+                flashcardsGrid.innerHTML = '<div class="empty-state">🎉 恭喜！所有单词已掌握！</div>';
+            }
+        }
+
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCards();
+
+            document.getElementById('shuffleBtn').addEventListener('click', () => {
+                allCards = shuffleArray(allCards);
+                initCards();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                allCards = [...vocabulary];
+                initCards();
+            });
+
+            document.getElementById('flipAllBtn').addEventListener('click', flipAllCards);
+        });
+    </script>
+</body>
+</html>
